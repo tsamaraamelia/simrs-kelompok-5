@@ -1,0 +1,194 @@
+/* ==================================================================
+   STYLE BERSAMA SIMRS INVENTARIS (milik Anggota 1)
+   Warna: putih, biru medis, abu-abu.
+   Butuh style khusus modul? Tulis di <style> halaman modulmu atau
+   buat assets/css/<nama-modul>.css, jangan ubah variabel di sini
+   tanpa PR ke Anggota 1.
+   ================================================================== */
+
+:root {
+    --medical-blue: #1565c0;
+    --medical-blue-dark: #0d47a1;
+    --medical-blue-soft: #e8f1fc;
+    --app-bg: #f4f6f9;
+    --app-border: #e3e7ed;
+    --app-text-muted: #6b7785;
+    --sidebar-width: 250px;
+    --topbar-height: 64px;
+
+    --bs-primary: var(--medical-blue);
+    --bs-primary-rgb: 21, 101, 192;
+    --bs-link-color: var(--medical-blue);
+    --bs-body-bg: var(--app-bg);
+}
+
+body {
+    background: var(--app-bg);
+    font-size: .925rem;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--medical-blue);
+    --bs-btn-border-color: var(--medical-blue);
+    --bs-btn-hover-bg: var(--medical-blue-dark);
+    --bs-btn-hover-border-color: var(--medical-blue-dark);
+    --bs-btn-active-bg: var(--medical-blue-dark);
+}
+
+/* ---------- Layout ---------- */
+.app-wrapper { display: flex; min-height: 100vh; }
+
+.app-main {
+    flex: 1;
+    min-width: 0;
+    margin-left: var(--sidebar-width);
+    display: flex;
+    flex-direction: column;
+}
+
+.app-content { flex: 1; padding: 1.5rem; }
+
+.app-footer {
+    padding: 1rem 1.5rem;
+    font-size: .8rem;
+    color: var(--app-text-muted);
+    border-top: 1px solid var(--app-border);
+    background: #fff;
+}
+
+/* ---------- Sidebar ---------- */
+.app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--sidebar-width);
+    background: #fff;
+    border-right: 1px solid var(--app-border);
+    overflow-y: auto;
+    z-index: 1040;
+    transition: transform .2s ease;
+}
+
+.sidebar-brand {
+    height: var(--topbar-height);
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: 0 1.25rem;
+    font-weight: 700;
+    color: var(--medical-blue);
+    border-bottom: 1px solid var(--app-border);
+}
+.sidebar-brand i { font-size: 1.4rem; }
+
+.sidebar-nav { padding: .75rem .75rem 2rem; }
+
+.sidebar-heading {
+    margin: 1rem .5rem .35rem;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--app-text-muted);
+}
+
+.sidebar-link,
+.sidebar-sublink {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .55rem .75rem;
+    margin-bottom: 2px;
+    border-radius: .5rem;
+    color: #3c4651;
+    text-decoration: none;
+}
+.sidebar-link:hover,
+.sidebar-sublink:hover { background: var(--app-bg); color: var(--medical-blue); }
+.sidebar-link.active,
+.sidebar-sublink.active { background: var(--medical-blue-soft); color: var(--medical-blue); font-weight: 600; }
+
+.sidebar-sublink { padding-left: 2.6rem; font-size: .875rem; }
+
+.sidebar-caret { margin-left: auto; font-size: .75rem; transition: transform .2s; }
+.sidebar-link:not(.collapsed) .sidebar-caret { transform: rotate(180deg); }
+
+.sidebar-backdrop { display: none; }
+
+/* ---------- Topbar ---------- */
+.app-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    height: var(--topbar-height);
+    display: flex;
+    align-items: center;
+    padding: 0 1.5rem;
+    background: #fff;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.topbar-title { font-size: 1.1rem; font-weight: 600; margin: 0; }
+
+.avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--medical-blue);
+    color: #fff;
+    font-weight: 600;
+}
+
+.notif-menu { width: 330px; max-height: 420px; overflow-y: auto; }
+
+/* ---------- Komponen umum ---------- */
+.card { border: 1px solid var(--app-border); border-radius: .75rem; }
+.card-header { background: #fff; font-weight: 600; }
+
+.stat-card .stat-icon {
+    width: 48px; height: 48px;
+    border-radius: .75rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    background: var(--medical-blue-soft);
+    color: var(--medical-blue);
+}
+.stat-card .stat-value { font-size: 1.5rem; font-weight: 700; }
+.stat-card .stat-label { font-size: .8rem; color: var(--app-text-muted); }
+
+.table > :not(caption) > * > * { padding: .65rem .75rem; }
+.table thead th { font-size: .8rem; text-transform: uppercase; color: var(--app-text-muted); background: #f8f9fb; }
+
+/* ---------- Login ---------- */
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: linear-gradient(135deg, var(--medical-blue-soft) 0%, #fff 60%);
+}
+.login-card { width: 100%; max-width: 420px; border-radius: 1rem; }
+.login-logo {
+    width: 64px; height: 64px;
+    margin: 0 auto 1rem;
+    border-radius: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+    background: var(--medical-blue);
+    color: #fff;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991.98px) {
+    .app-sidebar { transform: translateX(-100%); }
+    .app-main { margin-left: 0; }
+    body.sidebar-open .app-sidebar { transform: translateX(0); }
+    body.sidebar-open .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, .35);
+        z-index: 1035;
+    }
+    .app-content { padding: 1rem; }
+}

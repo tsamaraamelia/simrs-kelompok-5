@@ -1,0 +1,23 @@
+-- =====================================================================
+-- 02_master_data_anggota2.sql  (milik Anggota 2: Master Data & Gudang)
+-- Tabel : categories, units_of_measure, items, warehouses, hospital_units, suppliers, stock
+-- =====================================================================
+-- Aturan:
+--  * Semua primary key: id INT UNSIGNED NOT NULL AUTO_INCREMENT
+--  * Semua foreign key: INT UNSIGNED (tipe HARUS sama persis dengan kolom yang dirujuk)
+--  * Kolom pencatat user (created_by, approved_by, ...) -> REFERENCES users (id)
+--  * Kolom nomor otomatis (transaction_no, po_no, ...) wajib UNIQUE
+--  * ENGINE=InnoDB (wajib supaya foreign key dan database transaction berfungsi)
+--  * Pakai CREATE TABLE biasa (database dibuat ulang lewat file 00)
+--  * Hanya pemilik file yang mengedit file ini
+-- WAJIB: setelah membuat tabel hospital_units, aktifkan relasi users -> hospital_units:
+-- ALTER TABLE users
+--   ADD CONSTRAINT fk_users_hospital_unit FOREIGN KEY (hospital_unit_id)
+--   REFERENCES hospital_units (id) ON UPDATE CASCADE ON DELETE SET NULL;
+--
+-- Sertakan juga data contoh (INSERT) untuk kategori, satuan, barang, gudang,
+-- unit, pemasok, dan stok awal supaya anggota 3-5 bisa langsung menguji modulnya.
+-- =====================================================================
+USE simrs_inventaris;
+
+-- (tulis CREATE TABLE dan data contoh di bawah ini)

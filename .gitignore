@@ -1,0 +1,25 @@
+# Konfigurasi lokal masing-masing laptop (password MySQL, base URL)
+config/*.local.php
+
+# File upload (bukti transaksi, foto aset) — jangan masuk repo
+uploads/*
+!uploads/.gitkeep
+!uploads/.htaccess
+
+# Hasil ekspor laporan
+exports/
+
+# Backup / dump database pribadi
+*.bak
+*.dump
+backup/
+
+# Log
+*.log
+
+# Editor & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
