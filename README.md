@@ -120,6 +120,17 @@ require __DIR__ . '/../../layouts/header.php';
 | `generate_number('BRG', 'tabel', 'kolom', false)` | Kode master `BRG-00001` |
 | `format_rupiah()`, `format_tanggal()` | Format tampilan |
 
+### Konfirmasi sebelum aksi penting
+Jangan pakai `confirm()` sendiri. Tambahkan atribut di `<form>` atau `<a>`, modal akan muncul otomatis:
+```html
+<form method="post" action="..."
+      data-confirm="Barang masuk BM-202612-0001 akan dibatalkan dan stok dikembalikan."
+      data-confirm-title="Batalkan transaksi?"
+      data-confirm-ok="Batalkan"
+      data-confirm-variant="warning">
+```
+`data-confirm-variant`: `danger` (hapus, default), `warning` (batalkan/nonaktifkan), `success` (setujui), `primary` (lainnya).
+
 ### Menambah menu
 Jangan edit `layouts/sidebar.php`. Edit file **`modules/<modulmu>/menu.php`**:
 ```php

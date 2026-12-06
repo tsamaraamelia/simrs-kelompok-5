@@ -139,7 +139,10 @@ require __DIR__ . '/../../layouts/header.php';
                         </a>
                         <?php if (!$isMe): ?>
                             <form method="post" action="<?= e(url('modules/users/aksi.php')) ?>" class="d-inline"
-                                  data-confirm="<?= $u['is_active'] ? 'Nonaktifkan' : 'Aktifkan' ?> akun <?= e($u['name']) ?>?">
+                                  data-confirm-title="<?= $u['is_active'] ? 'Nonaktifkan akun?' : 'Aktifkan akun?' ?>"
+                                  data-confirm="<?= e($u['name']) . ($u['is_active'] ? ' tidak akan bisa login sampai akunnya diaktifkan kembali.' : ' akan bisa login kembali.') ?>"
+                                  data-confirm-ok="<?= $u['is_active'] ? 'Nonaktifkan' : 'Aktifkan' ?>"
+                                  data-confirm-variant="<?= $u['is_active'] ? 'warning' : 'success' ?>">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
                                 <button type="submit" name="action" value="toggle" class="btn btn-sm <?= $u['is_active'] ? 'btn-outline-warning' : 'btn-outline-success' ?>"
@@ -148,7 +151,10 @@ require __DIR__ . '/../../layouts/header.php';
                                 </button>
                             </form>
                             <form method="post" action="<?= e(url('modules/users/aksi.php')) ?>" class="d-inline"
-                                  data-confirm="Hapus permanen akun <?= e($u['name']) ?>? Akun yang sudah punya riwayat transaksi tidak bisa dihapus.">
+                                  data-confirm-title="Hapus pengguna?"
+                                  data-confirm="Akun <?= e($u['name']) ?> akan dihapus permanen. Akun yang sudah punya riwayat transaksi tidak bisa dihapus, nonaktifkan saja."
+                                  data-confirm-ok="Hapus"
+                                  data-confirm-variant="danger">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
                                 <button type="submit" name="action" value="delete" class="btn btn-sm btn-outline-danger" title="Hapus">

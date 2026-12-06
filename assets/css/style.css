@@ -158,6 +158,20 @@ body {
 .table > :not(caption) > * > * { padding: .65rem .75rem; }
 .table thead th { font-size: .8rem; text-transform: uppercase; color: var(--app-text-muted); background: #f8f9fb; }
 
+/* ---------- Modal konfirmasi (dipakai lewat data-confirm, lihat app.js) ---------- */
+.confirm-icon {
+    width: 64px; height: 64px;
+    margin: 0 auto;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.75rem;
+}
+.confirm-icon-danger  { background: var(--bs-danger-bg-subtle);  color: var(--bs-danger); }
+.confirm-icon-warning { background: var(--bs-warning-bg-subtle); color: #b8860b; }
+.confirm-icon-success { background: var(--bs-success-bg-subtle); color: var(--bs-success); }
+.confirm-icon-primary { background: var(--medical-blue-soft);    color: var(--medical-blue); }
+.modal-content { border-radius: 1rem; background: #fff; }
+
 /* ---------- Login ---------- */
 .login-page {
     min-height: 100vh;
