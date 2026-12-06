@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = (string) ($_POST['password'] ?? '');
 
     if ($username === '' || $password === '') {
-        $error = 'Username dan password wajib diisi.';
+        $error = 'Username/email dan password wajib diisi.';
     } else {
         $error = attempt_login($username, $password);
         if ($error === null) {
@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="post" novalidate>
             <?= csrf_field() ?>
             <div class="mb-3">
-                <label for="username" class="form-label small fw-semibold">Username</label>
+                <label for="username" class="form-label small fw-semibold">Username atau email</label>
                 <div class="input-group">
                     <span class="input-group-text bg-white"><i class="bi bi-person"></i></span>
                     <input type="text" class="form-control" id="username" name="username" value="<?= e($username) ?>" required autofocus autocomplete="username">

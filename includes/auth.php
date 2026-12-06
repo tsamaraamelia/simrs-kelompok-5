@@ -91,8 +91,8 @@ function attempt_login(string $username, string $password): ?string
 {
     global $pdo;
 
-    $stmt = $pdo->prepare('SELECT id, password_hash, is_active FROM users WHERE username = ?');
-    $stmt->execute([$username]);
+    $stmt = $pdo->prepare('SELECT id, password_hash, is_active FROM users WHERE username = ? OR email = ?');
+    $stmt->execute([$username, $username]);
     $row = $stmt->fetch();
 
     // Pesan sengaja dibuat sama, supaya orang tidak bisa menebak username yang terdaftar
