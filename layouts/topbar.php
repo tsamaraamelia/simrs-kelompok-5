@@ -65,6 +65,12 @@ $notifIcons = [
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                 <li>
+                    <a class="dropdown-item" href="<?= e(url('modules/users/profil.php')) ?>">
+                        <i class="bi bi-person-circle me-2"></i>Profil Saya
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
                     <a class="dropdown-item text-danger" href="<?= e(url('auth/logout.php?csrf_token=' . csrf_token())) ?>">
                         <i class="bi bi-box-arrow-right me-2"></i>Logout
                     </a>
