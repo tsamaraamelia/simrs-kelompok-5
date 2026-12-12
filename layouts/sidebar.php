@@ -6,6 +6,9 @@
  *   modules/<nama-modul>/menu.php
  * Sidebar ini membaca semua file tersebut sesuai urutan MODULE_ORDER
  * di config/app.php, lalu menyembunyikan menu yang tidak sesuai role user.
+ *
+ * Warna "zona" tiap modul (seperti papan petunjuk arah di rumah sakit) diatur di
+ * assets/css/style.css lewat atribut data-module, bukan di file ini.
  */
 
 $currentPath = $_SERVER['SCRIPT_NAME'] ?? '';
@@ -19,8 +22,11 @@ $isActive = static function (array $item) use ($currentPath): bool {
 ?>
 <aside class="app-sidebar" id="appSidebar">
     <div class="sidebar-brand">
-        <i class="bi bi-hospital"></i>
-        <span><?= e(APP_NAME) ?></span>
+        <span class="sidebar-brand-icon"><i class="bi bi-hospital"></i></span>
+        <span class="sidebar-brand-text">
+            <span class="sidebar-brand-name"><?= e(APP_NAME) ?></span>
+            <span class="sidebar-brand-sub"><?= e(HOSPITAL_NAME) ?></span>
+        </span>
     </div>
     <nav class="sidebar-nav">
         <?php foreach (MODULE_ORDER as $module):
@@ -30,7 +36,7 @@ $isActive = static function (array $item) use ($currentPath): bool {
                 if (!$isAllowed($item)) continue;
 
                 if (!empty($item['heading'])): ?>
-                    <div class="sidebar-heading"><?= e($item['heading']) ?></div>
+                    <div class="sidebar-heading" data-module="<?= e($module) ?>"><?= e($item['heading']) ?></div>
                     <?php continue;
                 endif;
 
@@ -39,12 +45,12 @@ $isActive = static function (array $item) use ($currentPath): bool {
                     if (!$children) continue;
                     $open = (bool) array_filter($children, $isActive);
                     $collapseId = 'menu-' . $module . '-' . $i; ?>
-                    <a class="sidebar-link <?= $open ? '' : 'collapsed' ?>" data-bs-toggle="collapse" href="#<?= e($collapseId) ?>" role="button" aria-expanded="<?= $open ? 'true' : 'false' ?>">
-                        <i class="bi <?= e($item['icon'] ?? 'bi-circle') ?>"></i>
+                    <a class="sidebar-link <?= $open ? '' : 'collapsed' ?>" data-module="<?= e($module) ?>" data-bs-toggle="collapse" href="#<?= e($collapseId) ?>" role="button" aria-expanded="<?= $open ? 'true' : 'false' ?>">
+                        <span class="sidebar-icon"><i class="bi <?= e($item['icon'] ?? 'bi-circle') ?>"></i></span>
                         <span><?= e($item['label']) ?></span>
                         <i class="bi bi-chevron-down sidebar-caret"></i>
                     </a>
-                    <div class="collapse <?= $open ? 'show' : '' ?>" id="<?= e($collapseId) ?>">
+                    <div class="collapse sidebar-sub <?= $open ? 'show' : '' ?>" id="<?= e($collapseId) ?>" data-module="<?= e($module) ?>">
                         <?php foreach ($children as $child): ?>
                             <a class="sidebar-sublink <?= $isActive($child) ? 'active' : '' ?>" href="<?= e(url($child['url'])) ?>">
                                 <?= e($child['label']) ?>
@@ -52,8 +58,8 @@ $isActive = static function (array $item) use ($currentPath): bool {
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
-                    <a class="sidebar-link <?= $isActive($item) ? 'active' : '' ?>" href="<?= e(url($item['url'])) ?>">
-                        <i class="bi <?= e($item['icon'] ?? 'bi-circle') ?>"></i>
+                    <a class="sidebar-link <?= $isActive($item) ? 'active' : '' ?>" data-module="<?= e($module) ?>" href="<?= e(url($item['url'])) ?>">
+                        <span class="sidebar-icon"><i class="bi <?= e($item['icon'] ?? 'bi-circle') ?>"></i></span>
                         <span><?= e($item['label']) ?></span>
                     </a>
                 <?php endif;

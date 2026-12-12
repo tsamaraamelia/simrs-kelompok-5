@@ -183,7 +183,7 @@ require __DIR__ . '/../../layouts/header.php';
                         <?php endif; ?>
                     </td>
                     <td><span class="badge text-bg-<?= e($color) ?>"><?= e($label) ?></span></td>
-                    <td><span class="badge text-bg-light"><?= e($log['module']) ?></span></td>
+                    <td><span class="module-badge" data-module="<?= e($log['module']) ?>"><?= e($log['module']) ?></span></td>
                     <td><?= e($log['description']) ?></td>
                     <td class="small text-muted text-nowrap">
                         <?= $log['ref_table'] ? e($log['ref_table']) . ' #' . (int) $log['ref_id'] : '—' ?>
