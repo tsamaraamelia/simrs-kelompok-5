@@ -1,38 +1,108 @@
 /* ==================================================================
    STYLE BERSAMA SIMRS INVENTARIS (milik Anggota 1)
-   Warna: putih, biru medis, abu-abu.
-   Butuh style khusus modul? Tulis di <style> halaman modulmu atau
-   buat assets/css/<nama-modul>.css, jangan ubah variabel di sini
-   tanpa PR ke Anggota 1.
+   ------------------------------------------------------------------
+   Konsep: dasar putih, biru medis, dan abu-abu (sesuai pembagian tugas),
+   ditambah WARNA ZONA per kelompok modul, seperti papan petunjuk arah
+   di rumah sakit:
+     Data Utama (master-data, gudang)   -> biru langit
+     Operasional (transaksi, pengadaan) -> hijau tosca
+     Aset & Laporan (aset, laporan)     -> indigo
+     Sistem (users, auth)               -> abu-abu kebiruan
+   Pakai warna zona lewat atribut data-module="nama-folder-modul":
+     <span class="module-badge" data-module="transaksi">transaksi</span>
+     <div class="card stat-card" data-module="aset">...</div>
+   Butuh style khusus modul? Tulis di assets/css/<nama-modul>.css,
+   jangan ubah variabel di sini tanpa PR ke Anggota 1.
    ================================================================== */
 
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
 :root {
+    /* Warna dasar */
     --medical-blue: #1565c0;
     --medical-blue-dark: #0d47a1;
-    --medical-blue-soft: #e8f1fc;
-    --app-bg: #f4f6f9;
-    --app-border: #e3e7ed;
-    --app-text-muted: #6b7785;
-    --sidebar-width: 250px;
-    --topbar-height: 64px;
+    --medical-blue-soft: #e6f0fb;
+    --navy: #0b2e59;
+    --navy-2: #0f3a6e;
+    --app-bg: #f2f5f9;
+    --app-border: #e3e8ef;
+    --app-text: #1d2939;
+    --app-text-muted: #5b6675;
+
+    /* Warna status */
+    --alert: #c2410c;
+    --alert-soft: #fff1e6;
+
+    /* Zona default (dipakai jika data-module tidak dikenali) */
+    --zone: var(--medical-blue);
+    --zone-soft: var(--medical-blue-soft);
+
+    --sidebar-width: 260px;
+    --topbar-height: 68px;
 
     --bs-primary: var(--medical-blue);
     --bs-primary-rgb: 21, 101, 192;
     --bs-link-color: var(--medical-blue);
-    --bs-body-bg: var(--app-bg);
+    --bs-link-hover-color: var(--medical-blue-dark);
+    --bs-body-color: var(--app-text);
+    --bs-body-font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --bs-border-color: var(--app-border);
 }
 
+/* ---------- Warna zona per modul ---------- */
+[data-module="dashboard"]                            { --zone: #1565c0; --zone-soft: #e6f0fb; --zone-on-dark: #8ab8ef; }
+[data-module="master-data"], [data-module="gudang"]  { --zone: #0a7fb8; --zone-soft: #e2f3fb; --zone-on-dark: #7cd0f5; }
+[data-module="transaksi"], [data-module="pengadaan"] { --zone: #0e8a7a; --zone-soft: #e0f3f0; --zone-on-dark: #6fd8c6; }
+[data-module="aset"], [data-module="laporan"]        { --zone: #5450c4; --zone-soft: #ecebfa; --zone-on-dark: #aeabf3; }
+[data-module="users"], [data-module="auth"]          { --zone: #52627a; --zone-soft: #edf0f4; --zone-on-dark: #b7c3d4; }
+
+/* ---------- Dasar ---------- */
 body {
     background: var(--app-bg);
     font-size: .925rem;
+    -webkit-font-smoothing: antialiased;
 }
 
+h1, h2, h3, h4, h5, h6 { color: var(--app-text); font-weight: 700; letter-spacing: -.01em; }
+
+a:focus-visible, button:focus-visible, .btn:focus-visible {
+    outline: 3px solid rgba(21, 101, 192, .35);
+    outline-offset: 2px;
+}
+
+.btn { font-weight: 600; border-radius: .55rem; }
 .btn-primary {
     --bs-btn-bg: var(--medical-blue);
     --bs-btn-border-color: var(--medical-blue);
     --bs-btn-hover-bg: var(--medical-blue-dark);
     --bs-btn-hover-border-color: var(--medical-blue-dark);
     --bs-btn-active-bg: var(--medical-blue-dark);
+    --bs-btn-active-border-color: var(--medical-blue-dark);
+    --bs-btn-disabled-bg: var(--medical-blue);
+    --bs-btn-disabled-border-color: var(--medical-blue);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--medical-blue);
+    --bs-btn-border-color: #b9d1ef;
+    --bs-btn-hover-bg: var(--medical-blue);
+    --bs-btn-hover-border-color: var(--medical-blue);
+    --bs-btn-active-bg: var(--medical-blue-dark);
+    --bs-btn-active-border-color: var(--medical-blue-dark);
+}
+
+.form-control, .form-select { border-radius: .55rem; border-color: #d5dce6; }
+.form-control:focus, .form-select:focus {
+    border-color: #7fa8dc;
+    box-shadow: 0 0 0 .2rem rgba(21, 101, 192, .15);
+}
+.form-check-input:checked { background-color: var(--medical-blue); border-color: var(--medical-blue); }
+.form-label { font-weight: 600; font-size: .85rem; color: #344054; }
+
+.pagination {
+    --bs-pagination-color: var(--medical-blue);
+    --bs-pagination-active-bg: var(--medical-blue);
+    --bs-pagination-active-border-color: var(--medical-blue);
+    --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(21, 101, 192, .2);
 }
 
 /* ---------- Layout ---------- */
@@ -46,49 +116,67 @@ body {
     flex-direction: column;
 }
 
-.app-content { flex: 1; padding: 1.5rem; }
+.app-content { flex: 1; padding: 1.75rem; }
 
 .app-footer {
-    padding: 1rem 1.5rem;
+    padding: 1rem 1.75rem;
     font-size: .8rem;
     color: var(--app-text-muted);
     border-top: 1px solid var(--app-border);
     background: #fff;
 }
 
-/* ---------- Sidebar ---------- */
+/* ---------- Sidebar (biru tua, elemen paling tegas di aplikasi) ---------- */
 .app-sidebar {
     position: fixed;
     inset: 0 auto 0 0;
     width: var(--sidebar-width);
-    background: #fff;
-    border-right: 1px solid var(--app-border);
+    background: var(--navy);
+    color: #dbe5f2;
     overflow-y: auto;
     z-index: 1040;
     transition: transform .2s ease;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .2) transparent;
 }
 
 .sidebar-brand {
     height: var(--topbar-height);
     display: flex;
     align-items: center;
-    gap: .6rem;
+    gap: .75rem;
     padding: 0 1.25rem;
-    font-weight: 700;
-    color: var(--medical-blue);
-    border-bottom: 1px solid var(--app-border);
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
 }
-.sidebar-brand i { font-size: 1.4rem; }
+.sidebar-brand-icon {
+    width: 38px; height: 38px;
+    flex: none;
+    border-radius: .65rem;
+    display: flex; align-items: center; justify-content: center;
+    background: #fff;
+    color: var(--medical-blue);
+    font-size: 1.2rem;
+}
+.sidebar-brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.sidebar-brand-name { color: #fff; font-weight: 700; font-size: .98rem; }
+.sidebar-brand-sub { color: rgba(255, 255, 255, .6); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .sidebar-nav { padding: .75rem .75rem 2rem; }
 
 .sidebar-heading {
-    margin: 1rem .5rem .35rem;
-    font-size: .7rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--app-text-muted);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 1.25rem .6rem .4rem;
+    font-size: .75rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, .55);
+}
+.sidebar-heading::before {
+    content: "";
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--zone-on-dark);
 }
 
 .sidebar-link,
@@ -96,21 +184,60 @@ body {
     display: flex;
     align-items: center;
     gap: .7rem;
-    padding: .55rem .75rem;
+    padding: .5rem .6rem;
     margin-bottom: 2px;
-    border-radius: .5rem;
-    color: #3c4651;
+    border-radius: .6rem;
+    color: #dbe5f2;
     text-decoration: none;
+    font-weight: 500;
+    position: relative;
+}
+.sidebar-icon {
+    width: 32px; height: 32px;
+    flex: none;
+    border-radius: .55rem;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--zone-on-dark) 16%, transparent);
+    color: var(--zone-on-dark);
+    font-size: 1rem;
 }
 .sidebar-link:hover,
-.sidebar-sublink:hover { background: var(--app-bg); color: var(--medical-blue); }
-.sidebar-link.active,
-.sidebar-sublink.active { background: var(--medical-blue-soft); color: var(--medical-blue); font-weight: 600; }
+.sidebar-sublink:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 
-.sidebar-sublink { padding-left: 2.6rem; font-size: .875rem; }
+.sidebar-link.active {
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+    font-weight: 600;
+}
+.sidebar-link.active::before {
+    content: "";
+    position: absolute;
+    left: -.75rem; top: .45rem; bottom: .45rem;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--zone-on-dark);
+}
+.sidebar-link.active .sidebar-icon { background: var(--zone-on-dark); color: var(--navy); }
 
-.sidebar-caret { margin-left: auto; font-size: .75rem; transition: transform .2s; }
-.sidebar-link:not(.collapsed) .sidebar-caret { transform: rotate(180deg); }
+.sidebar-sub { padding: .15rem 0 .35rem; }
+.sidebar-sublink {
+    padding: .4rem .6rem .4rem 3.05rem;
+    font-size: .86rem;
+    color: rgba(219, 229, 242, .8);
+}
+.sidebar-sublink::before {
+    content: "";
+    position: absolute;
+    left: 1.6rem;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .25);
+}
+.sidebar-sublink.active { color: #fff; font-weight: 600; background: rgba(255, 255, 255, .08); }
+.sidebar-sublink.active::before { background: var(--zone-on-dark); box-shadow: 0 0 0 3px color-mix(in srgb, var(--zone-on-dark) 25%, transparent); }
+
+.sidebar-caret { margin-left: auto; font-size: .75rem; opacity: .6; transition: transform .2s; }
+.sidebar-link:not(.collapsed)[data-bs-toggle] .sidebar-caret { transform: rotate(180deg); }
 
 .sidebar-backdrop { display: none; }
 
@@ -122,41 +249,85 @@ body {
     height: var(--topbar-height);
     display: flex;
     align-items: center;
-    padding: 0 1.5rem;
-    background: #fff;
+    padding: 0 1.75rem;
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: saturate(1.4) blur(8px);
     border-bottom: 1px solid var(--app-border);
 }
 
-.topbar-title { font-size: 1.1rem; font-weight: 600; margin: 0; }
+.topbar-title { font-size: 1.15rem; font-weight: 700; margin: 0; }
 
 .avatar {
-    width: 36px; height: 36px;
+    width: 38px; height: 38px;
     border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--medical-blue);
     color: #fff;
-    font-weight: 600;
+    font-weight: 700;
+    box-shadow: 0 0 0 3px var(--medical-blue-soft);
 }
 
-.notif-menu { width: 330px; max-height: 420px; overflow-y: auto; }
+.notif-menu { width: 340px; max-height: 420px; overflow-y: auto; }
+.dropdown-menu { border-color: var(--app-border); border-radius: .75rem; padding: .4rem; }
+.dropdown-item { border-radius: .45rem; }
 
-/* ---------- Komponen umum ---------- */
-.card { border: 1px solid var(--app-border); border-radius: .75rem; }
-.card-header { background: #fff; font-weight: 600; }
+/* ---------- Kartu & tabel ---------- */
+.card {
+    border: 1px solid var(--app-border);
+    border-radius: .85rem;
+    box-shadow: none;
+}
+.card-header {
+    background: #fff;
+    font-weight: 700;
+    padding: .95rem 1.25rem;
+    border-bottom-color: var(--app-border);
+}
+.card-header:first-child { border-radius: .85rem .85rem 0 0; }
 
+.table { --bs-table-hover-bg: #f6f9fd; margin-bottom: 0; }
+.table > :not(caption) > * > * { padding: .75rem 1rem; border-bottom-color: #edf1f5; }
+.table thead th {
+    font-size: .8rem;
+    font-weight: 600;
+    color: #475467;
+    background: #f6f8fb;
+    border-bottom: 1px solid var(--app-border);
+    white-space: nowrap;
+}
+
+.badge { font-weight: 600; letter-spacing: .01em; }
+
+/* Badge nama modul, warnanya mengikuti zona */
+.module-badge {
+    display: inline-block;
+    padding: .25rem .6rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 600;
+    background: var(--zone-soft);
+    color: var(--zone);
+    white-space: nowrap;
+}
+
+/* Kartu statistik dashboard: garis atas & ikon berwarna zona */
+.stat-card { border-top: 3px solid var(--zone); }
 .stat-card .stat-icon {
     width: 48px; height: 48px;
+    flex: none;
     border-radius: .75rem;
     display: flex; align-items: center; justify-content: center;
-    font-size: 1.4rem;
-    background: var(--medical-blue-soft);
-    color: var(--medical-blue);
+    font-size: 1.35rem;
+    background: var(--zone-soft);
+    color: var(--zone);
 }
-.stat-card .stat-value { font-size: 1.5rem; font-weight: 700; }
-.stat-card .stat-label { font-size: .8rem; color: var(--app-text-muted); }
-
-.table > :not(caption) > * > * { padding: .65rem .75rem; }
-.table thead th { font-size: .8rem; text-transform: uppercase; color: var(--app-text-muted); background: #f8f9fb; }
+.stat-card .stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.stat-card .stat-label { font-size: .82rem; color: var(--app-text-muted); margin-top: .15rem; }
+.stat-card .stat-note { font-size: .75rem; color: var(--zone); font-weight: 600; margin-top: .25rem; }
+.stat-card .stretched-link:focus-visible { outline: 3px solid rgba(21, 101, 192, .35); outline-offset: -3px; border-radius: .85rem; }
+.stat-card:has(.stretched-link):hover { border-color: color-mix(in srgb, var(--zone) 35%, var(--app-border)); }
+.stat-card[data-tone="alert"] { --zone: var(--alert); --zone-soft: var(--alert-soft); }
+.min-w-0 { min-width: 0; }
 
 /* ---------- Modal konfirmasi (dipakai lewat data-confirm, lihat app.js) ---------- */
 .confirm-icon {
@@ -173,15 +344,32 @@ body {
 .modal-content { border-radius: 1rem; background: #fff; }
 
 /* ---------- Login ---------- */
+/* Latar terang dengan pola tanda "+" medis yang samar */
 .login-page {
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 1rem;
-    background: linear-gradient(135deg, var(--medical-blue-soft) 0%, #fff 60%);
+    background-color: #eef3f9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M26 20h4v6h6v4h-6v6h-4v-6h-6v-4h6z' fill='%231565c0' fill-opacity='.06'/%3E%3C/svg%3E");
 }
-.login-card { width: 100%; max-width: 420px; border-radius: 1rem; }
+/* Kartu putih dengan garis atas 4 warna zona (sama dengan warna modul di dalam aplikasi) */
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    border: 1px solid var(--app-border);
+    border-radius: 1.1rem;
+    overflow: hidden;
+    box-shadow: 0 12px 32px -12px rgba(11, 46, 89, .18);
+}
+.login-card::before {
+    content: "";
+    display: block;
+    height: 5px;
+    background: linear-gradient(90deg,
+        #1565c0 0 25%, #0a7fb8 25% 50%, #0e8a7a 50% 75%, #5450c4 75% 100%);
+}
 .login-logo {
     width: 64px; height: 64px;
     margin: 0 auto 1rem;
@@ -201,8 +389,13 @@ body {
         display: block;
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, .35);
+        background: rgba(11, 46, 89, .45);
         z-index: 1035;
     }
     .app-content { padding: 1rem; }
+    .app-topbar { padding: 0 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
 }

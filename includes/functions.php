@@ -170,3 +170,92 @@ function format_tanggal(?string $date, bool $withTime = false): string
     $out = date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)] . ' ' . date('Y', $ts);
     return $withTime ? $out . ' ' . date('H:i', $ts) : $out;
 }
+
+/* ---------------------------------------------------------------
+ * STOK MINIMUM
+ * Aturan sama dengan modul Gudang (Anggota 2, md_stock_status):
+ * stok satu barang di satu gudang dianggap perlu restock jika
+ * quantity <= 0 (habis) atau quantity <= min_stock (menipis, min_stock > 0).
+ *
+ * Pakai konstanta ini di query yang memakai alias s = stock dan i = items:
+ *   "... WHERE " . LOW_STOCK_SQL
+ *
+ * Anggota 3: panggil SETELAH transaksi yang mengurangi stok
+ * (barang keluar, mutasi, stok opname), di luar/after commit:
+ *   notify_low_stock($itemId, $warehouseId);
+ * Penerima: semua Petugas Gudang aktif. Notifikasi untuk barang & gudang
+ * yang sama dikirim paling banyak sekali per 24 jam per pengguna.
+ * ------------------------------------------------------------- */
+
+const LOW_STOCK_SQL = '(s.quantity <= 0 OR (i.min_stock > 0 AND s.quantity <= i.min_stock))';
+
+function notify_low_stock(int $itemId, int $warehouseId): int
+{
+    return sync_low_stock_notifications($itemId, $warehouseId);
+}
+
+/**
+ * Kirim notifikasi untuk semua stok yang perlu restock (atau satu barang+gudang saja).
+ * Mengembalikan jumlah notifikasi baru yang dibuat.
+ */
+function sync_low_stock_notifications(?int $itemId = null, ?int $warehouseId = null): int
+{
+    global $pdo;
+
+    // Tabel stok milik Anggota 2 belum diimport -> tidak ada yang dicek
+    if (!table_exists('stock')) {
+        return 0;
+    }
+
+    $sql = 'SELECT s.item_id, s.warehouse_id, s.quantity, i.item_code, i.name AS item_name, i.min_stock,
+                   w.name AS warehouse_name, u.name AS unit_name
+            FROM stock s
+            JOIN items i ON i.id = s.item_id
+            JOIN warehouses w ON w.id = s.warehouse_id
+            LEFT JOIN units_of_measure u ON u.id = i.unit_id
+            WHERE i.is_active = 1 AND w.is_active = 1 AND ' . LOW_STOCK_SQL;
+    $params = [];
+    if ($itemId !== null && $warehouseId !== null) {
+        $sql .= ' AND s.item_id = ? AND s.warehouse_id = ?';
+        $params = [$itemId, $warehouseId];
+    }
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+
+    $insert = $pdo->prepare(
+        "INSERT INTO notifications (user_id, type, title, message, link)
+         SELECT u.id, 'stok_minimum', ?, ?, ?
+         FROM users u JOIN roles r ON r.id = u.role_id
+         WHERE r.code = ? AND u.is_active = 1
+           AND NOT EXISTS (
+               SELECT 1 FROM notifications n
+               WHERE n.user_id = u.id AND n.type = 'stok_minimum' AND n.link = ?
+                 AND n.created_at >= NOW() - INTERVAL 1 DAY
+           )"
+    );
+
+    $created = 0;
+    foreach ($stmt->fetchAll() as $row) {
+        $qty   = (int) $row['quantity'];
+        $title = $qty <= 0 ? 'Stok habis' : 'Stok menipis';
+        $msg   = sprintf(
+            '%s di %s tersisa %d %s (minimum %d).',
+            $row['item_name'], $row['warehouse_name'], max(0, $qty), $row['unit_name'] ?? '', (int) $row['min_stock']
+        );
+        $link = 'modules/gudang/stok.php?' . http_build_query([
+            'state' => 'menipis', 'q' => $row['item_code'], 'warehouse_id' => $row['warehouse_id'],
+        ]);
+        $insert->execute([$title, mb_substr($msg, 0, 255), $link, ROLE_PETUGAS_GUDANG, $link]);
+        $created += $insert->rowCount();
+    }
+    return $created;
+}
+
+/** true jika tabel ada di database (dipakai dashboard selama modul anggota lain belum lengkap) */
+function table_exists(string $table): bool
+{
+    global $pdo;
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
+    $stmt->execute([$table]);
+    return (bool) $stmt->fetchColumn();
+}

@@ -119,6 +119,9 @@ require __DIR__ . '/../../layouts/header.php';
 | `generate_number('BM', 'tabel', 'kolom')` | Nomor otomatis `BM-202612-0001` |
 | `generate_number('BRG', 'tabel', 'kolom', false)` | Kode master `BRG-00001` |
 | `format_rupiah()`, `format_tanggal()` | Format tampilan |
+| `notify_low_stock($itemId, $warehouseId)` | **Anggota 3**: panggil setelah transaksi yang mengurangi stok. Mengirim notifikasi "Stok menipis/habis" ke Petugas Gudang (maks. 1× per 24 jam per barang & gudang) |
+| `LOW_STOCK_SQL` | Kondisi SQL stok perlu restock (alias `s` = stock, `i` = items), sama dengan indikator di modul Gudang |
+| `table_exists('nama_tabel')` | Cek tabel sudah diimport (berguna selama modul anggota lain belum lengkap) |
 
 ### Konfirmasi sebelum aksi penting
 Jangan pakai `confirm()` sendiri. Tambahkan atribut di `<form>` atau `<a>`, modal akan muncul otomatis:
@@ -180,7 +183,7 @@ Bagian ini yang paling rawan error. Sepakati di awal sebelum coding.
 | 2 → 3, 4, 5 | Nama kolom `items`, `warehouses`, `hospital_units`, `suppliers`, `stock` **final** sebelum anggota lain mulai query |
 | 3 ↔ 2 | Kolom jumlah di tabel `stock` **hanya diubah oleh proses transaksi Anggota 3**, tidak pernah lewat form master |
 | 3 → 4 | Anggota 3 menyediakan **satu fungsi penambah stok** (mis. `modules/transaksi/stok_functions.php`) yang juga dipanggil Anggota 4 saat penerimaan pembelian, supaya stok tidak bertambah dua kali dan tetap tercatat di kartu stok. `stock_transactions` sebaiknya punya kolom `ref_type` + `ref_id` (mis. `purchase_receipt`, 12) |
-| 3 → 1 | Notifikasi stok minimum dikirim (`notify_role`) di dalam fungsi pengurang stok Anggota 3 |
+| 3 → 1 | Setelah stok berkurang, Anggota 3 memanggil `notify_low_stock($itemId, $warehouseId)` (sudah tersedia di `includes/functions.php`) |
 | 3 → 1 | Kepala Unit hanya menyetujui permintaan unitnya sendiri → pakai `current_user()['hospital_unit_id']` |
 | 5 → 1 | Cara memicu notifikasi jadwal kalibrasi (mis. dicek saat dashboard dibuka, H-7) |
 | 1 ← 2, 3, 5 | Dashboard membaca `items`, `stock`, `stock_transactions`, `assets` → nama kolom harus dikabari ke Anggota 1 |
