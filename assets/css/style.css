@@ -329,6 +329,15 @@ a:focus-visible, button:focus-visible, .btn:focus-visible {
 .stat-card[data-tone="alert"] { --zone: var(--alert); --zone-soft: var(--alert-soft); }
 .min-w-0 { min-width: 0; }
 
+/* ---------- Grafik dashboard (warna lolos uji buta warna: tosca vs indigo) ---------- */
+:root { --chart-in: #0e8a7a; --chart-out: #5450c4; }
+.chart-box { position: relative; height: 280px; }
+.chart-key { display: flex; align-items: center; gap: .6rem; }
+.chart-key-swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.chart-key[data-series="masuk"] .chart-key-swatch { background: var(--chart-in); }
+.chart-key[data-series="keluar"] .chart-key-swatch { background: var(--chart-out); }
+details summary { cursor: pointer; }
+
 /* ---------- Modal konfirmasi (dipakai lewat data-confirm, lihat app.js) ---------- */
 .confirm-icon {
     width: 64px; height: 64px;
