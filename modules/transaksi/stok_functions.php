@@ -15,7 +15,11 @@
 defined('APP_NAME') || exit;
 
 /** Jenis transaksi => arah perubahan stok. */
-const STOK_ARAH = ['barang_masuk' => 1, 'keluar' => -1];
+const STOK_ARAH = [
+    'barang_masuk'  => 1,  'barang_keluar' => -1,
+    'mutasi_masuk'  => 1,  'mutasi_keluar' => -1,
+    'masuk'         => 1,  'keluar'        => -1,   // koreksi: pembatalan / stok opname
+];
 
 /**
  * Ubah stok dan catat di kartu stok. WAJIB dipanggil di dalam $pdo->beginTransaction().
@@ -91,6 +95,31 @@ function stok_batalkan_masuk(int $id, string $reason): array
     }
 
     $result = stok_catat('keluar', 'BTL', (int) $trx['item_id'], (int) $trx['warehouse_id'], (int) $trx['quantity'], [
+        'unit_price'  => $trx['unit_price'],
+        'notes'       => mb_substr('Batal ' . $trx['transaction_no'] . ': ' . $reason, 0, 255),
+        'ref_type'    => 'reversal',
+        'ref_id'      => $id,
+        'reversal_of' => $id,
+    ]);
+    return $result + ['original' => $trx];
+}
+
+/** Batalkan satu baris barang keluar: stok dikembalikan lewat baris pembalik. WAJIB di dalam transaction. */
+function stok_batalkan_keluar(int $id, string $reason): array
+{
+    global $pdo;
+    $stmt = $pdo->prepare("SELECT * FROM stock_transactions WHERE id = ? AND transaction_type = 'barang_keluar' FOR UPDATE");
+    $stmt->execute([$id]);
+    $trx = $stmt->fetch();
+    if (!$trx) {
+        throw new RuntimeException('Transaksi tidak ditemukan.');
+    }
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM stock_transactions WHERE reversal_of = ?');
+    $stmt->execute([$id]);
+    if ($stmt->fetchColumn()) {
+        throw new RuntimeException('Transaksi ini sudah dibatalkan.');
+    }
+    $result = stok_catat('masuk', 'BTL', (int) $trx['item_id'], (int) $trx['warehouse_id'], (int) $trx['quantity'], [
         'unit_price'  => $trx['unit_price'],
         'notes'       => mb_substr('Batal ' . $trx['transaction_no'] . ': ' . $reason, 0, 255),
         'ref_type'    => 'reversal',
