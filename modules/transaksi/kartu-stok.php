@@ -20,7 +20,7 @@ if ($itemId) {
     if ($to !== '')   { $sql .= ' AND DATE(t.transaction_date) <= ?'; $params[] = $to; }
     [$page, $pages, $total, $limit] = trx_paginate($sql, $params, 25);
     // Urut sesuai pencatatan supaya kolom saldo selalu runtut
-    $rows = trx_all("SELECT t.*, w.name AS warehouse_name, u.name AS actor_name {$sql} ORDER BY t.id {$limit}", $params);
+    $rows = trx_all("SELECT t.*, w.name AS warehouse_name, u.name AS actor_name {$sql} ORDER BY COALESCE(t.notes, '') LIKE '[demo]%' DESC, t.id {$limit}", $params);
 }
 $stocks = $itemId ? trx_all('SELECT w.name, s.quantity FROM stock s JOIN warehouses w ON w.id = s.warehouse_id WHERE s.item_id = ? ORDER BY w.name', [$itemId]) : [];
 
