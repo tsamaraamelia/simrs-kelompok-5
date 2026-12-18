@@ -78,6 +78,7 @@ $exportMode = (string) ($_GET['export'] ?? '');
 $columns   = [];
 $rows      = [];
 $noticeMsg = null;
+$kpiCards  = [];
 
 if ($jenis === 'aset_tetap' || $jenis === 'kondisi_aset') {
     $columns = ['Kode Aset', 'Nama Aset', 'Kategori', 'Merek / Tipe', 'No. Seri', 'Tahun', 'Unit / Lokasi', 'Penanggung Jawab', 'Kondisi', 'Status', 'Harga Perolehan'];
@@ -129,6 +130,11 @@ if ($jenis === 'aset_tetap' || $jenis === 'kondisi_aset') {
             aset_rupiah($r['acquisition_price']),
         ];
     }
+    $kpiCards = [
+        ['label' => 'Jumlah baris', 'value' => number_format(count($rows), 0, ',', '.')],
+        ['label' => 'Unit/Ruangan', 'value' => $unitId > 0 ? ($unitMap[$unitId] ?? 'Unit #' . $unitId) : 'Semua unit'],
+        ['label' => 'Kategori aset', 'value' => $categoryId > 0 ? 'Filter aktif' : 'Semua kategori'],
+    ];
 } elseif ($jenis === 'mutasi_aset') {
     $columns = ['No. Mutasi', 'Tanggal', 'Kode Aset', 'Nama Aset', 'Lokasi Asal', 'Lokasi Tujuan', 'PJ Lama', 'PJ Baru', 'Alasan'];
     $where   = [];
@@ -396,6 +402,315 @@ if ($jenis === 'aset_tetap' || $jenis === 'kondisi_aset') {
     $noticeMsg = 'Tabel transaksi pembelian dari modul Anggota 4 belum tersedia di database.';
 }
 
+$kpiCards = array_values(array_filter($kpiCards));
+if (!$kpiCards) {
+    $kpiCards = [
+        ['label' => 'Jumlah baris', 'value' => number_format(count($rows), 0, ',', '.')],
+        ['label' => 'Periode', 'value' => ($dateFrom !== '' ? aset_tgl($dateFrom) : 'Semua') . ' s.d. ' . ($dateTo !== '' ? aset_tgl($dateTo) : 'Sekarang')],
+        ['label' => 'Unit/Ruangan', 'value' => $unitId > 0 ? ($unitMap[$unitId] ?? 'Unit #' . $unitId) : 'Semua unit'],
+    ];
+}
+
+if ($exportMode === 'pdf') {
+    $periodText = 'Semua periode';
+    if ($dateFrom !== '' || $dateTo !== '') {
+        $periodText = ($dateFrom !== '' ? aset_tgl($dateFrom) : 'Awal') . ' s.d. ' . ($dateTo !== '' ? aset_tgl($dateTo) : 'Sekarang');
+    }
+    $unitText = $unitId > 0 ? ($unitMap[$unitId] ?? ('Unit #' . $unitId)) : 'Semua unit';
+    $categoryText = 'Semua kategori';
+    if ($categoryId > 0) {
+        $categoryText = 'Kategori #' . $categoryId;
+        foreach ($assetCategories as $assetCategory) {
+            if ((int) $assetCategory['id'] === $categoryId) {
+                $categoryText = $assetCategory['name'];
+                break;
+            }
+        }
+    }
+    $printedAt = date('d/m/Y H:i');
+
+    header('Content-Type: text/html; charset=utf-8');
+    ?>
+    <!doctype html>
+    <html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title><?= e($reportTypes[$jenis]) ?> - <?= e(HOSPITAL_NAME) ?></title>
+        <style>
+            @page {
+                size: A4 landscape;
+                margin: 10mm 9mm 14mm 9mm;
+            }
+            * { box-sizing: border-box; }
+            html, body {
+                margin: 0;
+                padding: 0;
+                color: #1f2937;
+                background: #fff;
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 9pt;
+            }
+            .report-header {
+                border-bottom: 2px solid #263238;
+                padding-bottom: 7px;
+                margin-bottom: 8px;
+            }
+            .hospital-name {
+                margin: 0;
+                font-size: 15pt;
+                line-height: 1.15;
+                font-weight: 700;
+                letter-spacing: .2px;
+            }
+            .app-name {
+                margin-top: 2px;
+                font-size: 8.5pt;
+                color: #4b5563;
+            }
+            .report-title {
+                margin: 8px 0 3px;
+                text-align: center;
+                font-size: 14pt;
+                font-weight: 700;
+            }
+            .filter-summary {
+                display: table;
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 7px;
+                font-size: 8.5pt;
+            }
+            .filter-summary div {
+                display: table-cell;
+                width: 25%;
+                border: 1px solid #d1d5db;
+                padding: 5px 7px;
+                vertical-align: top;
+            }
+            .filter-summary strong {
+                display: block;
+                margin-bottom: 2px;
+                color: #374151;
+            }
+            .kpi-grid {
+                display: table;
+                width: 100%;
+                table-layout: fixed;
+                border-collapse: separate;
+                border-spacing: 5px 0;
+                margin: 0 -5px 8px;
+            }
+            .kpi-card {
+                display: table-cell;
+                width: 25%;
+                border: 1px solid #d1d5db;
+                padding: 5px 7px;
+                background: #fff;
+            }
+            .kpi-card .label {
+                display: block;
+                color: #6b7280;
+                font-size: 8pt;
+            }
+            .kpi-card .value {
+                display: block;
+                margin-top: 2px;
+                font-size: 11pt;
+                font-weight: 700;
+            }
+            .report-table {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+            }
+            .report-table th,
+            .report-table td {
+                border: 0.5px solid #bfc6cc;
+                padding: 4px 5px;
+                vertical-align: top;
+                overflow-wrap: anywhere;
+                word-break: normal;
+                line-height: 1.25;
+            }
+            .report-table th {
+                display: table-cell;
+                background: #edf1f5;
+                color: #263238;
+                font-weight: 700;
+                text-align: center;
+            }
+            .report-table thead { display: table-header-group; }
+            .report-table tbody tr,
+            .report-table tr { break-inside: avoid; page-break-inside: avoid; }
+            .report-table td.num,
+            .report-table th.num { text-align: right; white-space: nowrap; }
+            .report-table td.center,
+            .report-table th.center { text-align: center; }
+            .number-column { text-align: right; }
+            .empty-row td {
+                height: 38px;
+                text-align: center;
+                vertical-align: middle;
+                color: #6b7280;
+            }
+            .signatures {
+                display: table;
+                width: 100%;
+                margin-top: 12mm;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .signature-cell {
+                display: table-cell;
+                width: 50%;
+                text-align: center;
+                padding: 0 18mm;
+            }
+            .signature-space {
+                height: 18mm;
+                margin-top: 4mm;
+                border-bottom: 1px solid #6b7280;
+            }
+            .footer-page {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: -11mm;
+                height: 8mm;
+                border-top: 0.5px solid #bfc6cc;
+                padding-top: 2mm;
+                color: #6b7280;
+                font-size: 8pt;
+            }
+            .footer-left { float: left; }
+            .footer-right { float: right; }
+            .page-number::after {
+                content: counter(page);
+            }
+            @media screen {
+                body { padding: 12mm 10mm 16mm; }
+                .print-actions {
+                    position: fixed;
+                    top: 8px;
+                    right: 8px;
+                    z-index: 20;
+                    padding: 6px;
+                    background: #fff;
+                    border: 1px solid #d1d5db;
+                }
+                .print-actions button,
+                .print-actions a {
+                    border: 1px solid #1f2937;
+                    background: #fff;
+                    color: #1f2937;
+                    padding: 5px 9px;
+                    margin-left: 4px;
+                    text-decoration: none;
+                    font-size: 9pt;
+                }
+            }
+            @media print {
+                .print-actions { display: none !important; }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="print-actions">
+            <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+            <a href="javascript:window.close()">Tutup</a>
+        </div>
+
+        <div class="report-header">
+            <div class="hospital-name">SIMRS Inventaris — <?= e(HOSPITAL_NAME) ?></div>
+            <div class="app-name">Dokumen audit dan laporan inventaris rumah sakit</div>
+        </div>
+
+        <h1 class="report-title"><?= e($reportTypes[$jenis]) ?></h1>
+
+        <div class="filter-summary">
+            <div><strong>Periode</strong><?= e($periodText) ?></div>
+            <div><strong>Unit/Ruangan</strong><?= e($unitText) ?></div>
+            <div><strong>Kategori</strong><?= e($categoryText) ?></div>
+            <div><strong>Tanggal Cetak</strong><?= e($printedAt) ?></div>
+        </div>
+
+        <?php if ($kpiCards): ?>
+        <div class="kpi-grid">
+            <?php foreach ($kpiCards as $kpi): ?>
+                <div class="kpi-card">
+                    <span class="label"><?= e($kpi['label']) ?></span>
+                    <span class="value"><?= e($kpi['value']) ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+
+        <?php if ($noticeMsg): ?>
+            <div style="border:1px solid #d1d5db;padding:8px;margin:8px 0;">
+                <?= e($noticeMsg) ?>
+            </div>
+        <?php endif; ?>
+
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th class="center" style="width:32px;">No</th>
+                    <?php foreach ($columns as $col): ?>
+                        <th><?= e($col) ?></th>
+                    <?php endforeach; ?>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (!$rows): ?>
+                    <tr class="empty-row"><td colspan="<?= count($columns) + 1 ?>">Tidak ada data aktual yang sesuai dengan filter laporan.</td></tr>
+                <?php else: ?>
+                    <?php foreach ($rows as $index => $row): ?>
+                        <tr>
+                            <td class="center"><?= $index + 1 ?></td>
+                            <?php foreach ($row as $columnIndex => $value): ?>
+                                <?php
+                                $numeric = preg_match('/^(Rp\s|[-+]?\d[\d\.,]*(\s[A-Za-z\.]+)?$)/', (string) $value) === 1
+                                    || preg_match('/^(Aman|Menipis|Habis|Aktif|Kedaluwarsa|Akan Jatuh Tempo)$/', (string) $value) === 1;
+                                ?>
+                                <td<?= $numeric ? ' class="num"' : '' ?>><?= e((string) $value) ?></td>
+                            <?php endforeach; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+
+        <div class="signatures">
+            <div class="signature-cell">
+                <strong>Petugas/Admin</strong>
+                <div class="signature-space"></div>
+                Nama &amp; tanda tangan
+            </div>
+            <div class="signature-cell">
+                <strong>Kepala Unit / Aset</strong>
+                <div class="signature-space"></div>
+                Nama &amp; tanda tangan
+            </div>
+        </div>
+
+        <div class="footer-page">
+            <span class="footer-left"><?= e(HOSPITAL_NAME) ?> · <?= e(APP_NAME) ?></span>
+            <span class="footer-right">Dicetak <?= e($printedAt) ?> · Halaman <span class="page-number"></span></span>
+        </div>
+
+        <script>
+            // Buka dialog cetak hanya ketika halaman ekspor dimuat sebagai tab baru.
+            window.addEventListener('load', function () {
+                setTimeout(function () { window.print(); }, 300);
+            });
+        </script>
+    </body>
+    </html>
+    <?php
+    exit;
+}
+
 if ($exportMode === 'excel') {
     $fileName = 'laporan_' . $jenis . '_' . date('Ymd_His') . '.xls';
     header('Content-Type: application/vnd.ms-excel; charset=utf-8');
@@ -434,38 +749,6 @@ $pageTitle = 'Laporan Inventaris & Aset';
 require __DIR__ . '/../../layouts/header.php';
 ?>
 
-<style>
-@media print {
-    .app-sidebar, .app-topbar, .no-print, .btn, .alert-dismissible .btn-close {
-        display: none !important;
-    }
-    .app-main, .container-fluid {
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-    }
-    .card {
-        border: none !important;
-        box-shadow: none !important;
-    }
-    .print-header {
-        display: block !important;
-        border-bottom: 2px solid #222;
-        padding-bottom: 10px;
-        margin-bottom: 16px;
-    }
-}
-.print-header {
-    display: none;
-}
-</style>
-
-<div class="print-header">
-    <h4 class="mb-0 fw-bold"><?= e(HOSPITAL_NAME) ?></h4>
-    <div class="small text-muted"><?= e(APP_NAME) ?> &mdash; <?= e($reportTypes[$jenis]) ?></div>
-    <div class="small text-muted">Dicetak pada: <?= e(date('d/m/Y H:i')) ?></div>
-</div>
-
 <div class="card mb-3 no-print">
     <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
         <span>Filter Laporan Inventaris</span>
@@ -473,9 +756,9 @@ require __DIR__ . '/../../layouts/header.php';
             <a href="<?= e($exportQuery('excel')) ?>" class="btn btn-success btn-sm">
                 <i class="bi bi-file-earmark-excel me-1"></i>Ekspor Excel
             </a>
-            <button type="button" onclick="window.print()" class="btn btn-danger btn-sm">
-                <i class="bi bi-printer me-1"></i>Cetak PDF
-            </button>
+            <a href="<?= e($exportQuery('pdf')) ?>" target="_blank" rel="noopener" class="btn btn-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Ekspor PDF
+            </a>
         </div>
     </div>
     <div class="card-body">
