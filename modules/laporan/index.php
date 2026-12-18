@@ -262,104 +262,138 @@ if ($jenis === 'aset_tetap' || $jenis === 'kondisi_aset') {
         ];
     }
 } elseif ($jenis === 'stok_gudang') {
-    $columns  = ['Kode / ID', 'Nama Barang', 'Kategori', 'Unit / Gudang', 'Jumlah Stok'];
-    $itemCols = $getColumns('items');
-    if ($itemCols) {
-        $codeCol  = $pickCol($itemCols, ['item_code', 'code', 'sku']);
-        $nameCol  = $pickCol($itemCols, ['name', 'item_name', 'nama_barang']);
-        $stockCol = $pickCol($itemCols, ['stock', 'current_stock', 'qty', 'quantity']);
-        $catCol   = $pickCol($itemCols, ['category_id']);
-        $unitCol  = $pickCol($itemCols, ['unit_id', 'hospital_unit_id']);
-
-        $sel = 'i.id'
-            . ($codeCol ? ", i.`{$codeCol}` AS item_code" : ", '' AS item_code")
-            . ($nameCol ? ", i.`{$nameCol}` AS item_name" : ', i.id AS item_name')
-            . ($stockCol ? ", i.`{$stockCol}` AS stock_qty" : ', 0 AS stock_qty')
-            . ($catCol ? ", i.`{$catCol}` AS item_cat_id" : ', NULL AS item_cat_id')
-            . ($unitCol ? ", i.`{$unitCol}` AS item_unit_id" : ', NULL AS item_unit_id');
-
-        $joinCat = ($catCol && $tableExists('categories')) ? 'LEFT JOIN categories cat ON cat.id = i.' . $catCol : '';
-        $selCat  = $joinCat ? ', cat.name AS cat_name' : ", '-' AS cat_name";
-
-        $where  = [];
+    $columns = ['Kode Barang', 'Nama Barang', 'Kategori', 'Gudang', 'Lokasi Rak', 'Satuan', 'Jumlah Stok'];
+    if ($tableExists('stock') && $tableExists('items') && $tableExists('warehouses')) {
+        $where = ['w.is_active = 1'];
         $params = [];
-        if ($unitId > 0 && $unitCol) {
-            $where[]  = "i.`{$unitCol}` = ?";
-            $params[] = $unitId;
-        }
-        if ($categoryId > 0 && $catCol) {
-            $where[]  = "i.`{$catCol}` = ?";
+        if ($categoryId > 0) {
+            $where[] = 'i.category_id = ?';
             $params[] = $categoryId;
         }
-        $whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
-
-        $stmt = $pdo->prepare("SELECT {$sel}{$selCat} FROM items i {$joinCat} {$whereSql} ORDER BY i.id ASC");
+        $whereSql = 'WHERE ' . implode(' AND ', $where);
+        $stmt = $pdo->prepare(
+            "SELECT s.quantity, s.storage_location,
+                    i.item_code, i.name AS item_name,
+                    cat.name AS category_name,
+                    w.warehouse_code, w.name AS warehouse_name,
+                    uom.name AS unit_name
+             FROM stock s
+             JOIN items i ON i.id = s.item_id
+             JOIN warehouses w ON w.id = s.warehouse_id
+             JOIN categories cat ON cat.id = i.category_id
+             JOIN units_of_measure uom ON uom.id = i.unit_id
+             {$whereSql}
+             ORDER BY w.warehouse_code ASC, i.item_code ASC"
+        );
         $stmt->execute($params);
         foreach ($stmt->fetchAll() as $r) {
             $rows[] = [
-                $r['item_code'] ?: ('ITM-' . $r['id']),
+                $r['item_code'],
                 $r['item_name'],
-                $r['cat_name'] ?? '-',
-                isset($unitMap[(int) ($r['item_unit_id'] ?? 0)]) ? $unitMap[(int) $r['item_unit_id']] : 'Gudang Utama / RS',
-                number_format((float) ($r['stock_qty'] ?? 0), 0, ',', '.'),
+                $r['category_name'],
+                $r['warehouse_code'] . ' - ' . $r['warehouse_name'],
+                $r['storage_location'] ?: '-',
+                $r['unit_name'],
+                number_format((int) $r['quantity'], 0, ',', '.'),
             ];
         }
     } else {
-        $noticeMsg = 'Tabel master barang stok (items) dari modul Anggota 2 belum ditemukan di database.';
+        $noticeMsg = 'Tabel stok gudang, barang, atau gudang dari modul Anggota 2 belum tersedia di database.';
     }
-} elseif (in_array($jenis, ['barang_masuk', 'barang_keluar', 'stok_opname', 'pembelian'], true)) {
-    $candidatesMap = [
-        'barang_masuk'  => ['stock_ins', 'goods_receipts', 'incoming_items', 'stock_movements'],
-        'barang_keluar' => ['stock_outs', 'goods_issues', 'outgoing_items', 'stock_movements'],
-        'stok_opname'   => ['stock_opnames', 'stock_counts', 'inventory_opnames'],
-        'pembelian'     => ['purchase_orders', 'purchases', 'procurements'],
+} elseif ($jenis === 'barang_masuk' || $jenis === 'barang_keluar') {
+    $isMasuk = $jenis === 'barang_masuk';
+    $columns = [
+        'No. Transaksi', 'Tanggal', 'Kode & Nama Barang', 'Gudang',
+        $isMasuk ? 'Masuk' : 'Keluar', 'Saldo Gudang', 'Satuan', 'Nilai', 'Keterangan'
     ];
-
-    $foundTable = null;
-    foreach ($candidatesMap[$jenis] as $candTable) {
-        if ($tableExists($candTable)) {
-            $foundTable = $candTable;
-            break;
-        }
-    }
-
-    if ($foundTable) {
-        $tCols  = $getColumns($foundTable);
-        $noCol  = $pickCol($tCols, ['transaction_no', 'po_no', 'opname_no', 'code', 'reference_no']);
-        $dtCol  = $pickCol($tCols, ['transaction_date', 'po_date', 'opname_date', 'date', 'created_at']);
-        $stCol  = $pickCol($tCols, ['status', 'notes', 'description']);
-        $totCol = $pickCol($tCols, ['total_amount', 'grand_total', 'total', 'amount']);
-
-        $columns = ['No. Transaksi', 'Tanggal', 'Keterangan / Status', 'Nilai / Jumlah'];
-        $where   = [];
-        $params  = [];
-        if ($dtCol && $dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
-            $where[]  = "DATE(`{$dtCol}`) >= ?";
+    if ($tableExists('stock_transactions')) {
+        $where = ['t.transaction_type = ?'];
+        $params = [$isMasuk ? 'barang_masuk' : 'barang_keluar'];
+        if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+            $where[] = 'DATE(t.transaction_date) >= ?';
             $params[] = $dateFrom;
         }
-        if ($dtCol && $dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
-            $where[]  = "DATE(`{$dtCol}`) <= ?";
+        if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+            $where[] = 'DATE(t.transaction_date) <= ?';
+            $params[] = $dateTo;
+        }
+        if (!$isMasuk && $unitId > 0) {
+            $where[] = 't.hospital_unit_id = ?';
+            $params[] = $unitId;
+        }
+        $stmt = $pdo->prepare(
+            "SELECT t.*, i.item_code, i.name AS item_name,
+                    uom.name AS unit_name, w.warehouse_code, w.name AS warehouse_name
+             FROM stock_transactions t
+             JOIN items i ON i.id = t.item_id
+             JOIN warehouses w ON w.id = t.warehouse_id
+             JOIN units_of_measure uom ON uom.id = i.unit_id
+             WHERE " . implode(' AND ', $where) . "
+             ORDER BY t.transaction_date DESC, t.id DESC"
+        );
+        $stmt->execute($params);
+        foreach ($stmt->fetchAll() as $r) {
+            $rows[] = [
+                $r['transaction_no'],
+                aset_tgl(substr((string) $r['transaction_date'], 0, 10)),
+                $r['item_code'] . ' - ' . $r['item_name'],
+                $r['warehouse_code'] . ' - ' . $r['warehouse_name'],
+                number_format((int) $r['quantity'], 0, ',', '.') . ' ' . $r['unit_name'],
+                number_format((int) $r['balance_after'], 0, ',', '.') . ' ' . $r['unit_name'],
+                $r['unit_name'],
+                aset_rupiah(((float) $r['unit_price']) * (int) $r['quantity']),
+                $r['notes'] ?: '-',
+            ];
+        }
+    } else {
+        $noticeMsg = 'Tabel transaksi stock_transactions dari modul Anggota 3 belum tersedia di database.';
+    }
+} elseif ($jenis === 'stok_opname') {
+    $columns = ['No. Opname', 'Tanggal', 'Gudang', 'Status', 'Jumlah Barang', 'Barang Selisih', 'Total Selisih', 'Petugas'];
+    if ($tableExists('stock_opname') && $tableExists('stock_opname_details')) {
+        $where = [];
+        $params = [];
+        if ($dateFrom !== '') {
+            $where[] = 'o.opname_date >= ?';
+            $params[] = $dateFrom;
+        }
+        if ($dateTo !== '') {
+            $where[] = 'o.opname_date <= ?';
             $params[] = $dateTo;
         }
         $whereSql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
-        $orderSql = $dtCol ? "ORDER BY `{$dtCol}` DESC, id DESC" : 'ORDER BY id DESC';
-
-        $stmt = $pdo->prepare("SELECT * FROM `{$foundTable}` {$whereSql} {$orderSql}");
+        $stmt = $pdo->prepare(
+            "SELECT o.*, w.warehouse_code, w.name AS warehouse_name, u.name AS creator,
+                    COUNT(d.id) AS item_count,
+                    SUM(d.difference <> 0) AS diff_count,
+                    COALESCE(SUM(d.difference), 0) AS total_difference
+             FROM stock_opname o
+             JOIN warehouses w ON w.id = o.warehouse_id
+             JOIN users u ON u.id = o.created_by
+             LEFT JOIN stock_opname_details d ON d.opname_id = o.id
+             {$whereSql}
+             GROUP BY o.id
+             ORDER BY o.opname_date DESC, o.id DESC"
+        );
         $stmt->execute($params);
         foreach ($stmt->fetchAll() as $r) {
             $rows[] = [
-                $noCol ? ($r[$noCol] ?? ('TRX-' . $r['id'])) : ('TRX-' . $r['id']),
-                $dtCol ? aset_tgl((string) ($r[$dtCol] ?? '')) : '-',
-                $stCol ? ($r[$stCol] ?? '-') : '-',
-                $totCol ? aset_rupiah($r[$totCol] ?? 0) : '-',
+                $r['opname_no'],
+                aset_tgl($r['opname_date']),
+                $r['warehouse_code'] . ' - ' . $r['warehouse_name'],
+                ucfirst($r['status']),
+                number_format((int) $r['item_count'], 0, ',', '.'),
+                number_format((int) $r['diff_count'], 0, ',', '.'),
+                ($r['total_difference'] > 0 ? '+' : '') . number_format((int) $r['total_difference'], 0, ',', '.'),
+                $r['creator'],
             ];
         }
     } else {
-        $columns   = ['Informasi'];
-        $noticeMsg = $jenis === 'pembelian'
-            ? 'Tabel transaksi pembelian dari modul Anggota 4 belum tersedia di database. Halaman & tombol ekspor sudah siap—begitu tabel Anggota 4 diimpor, data pembelian akan tampil otomatis.'
-            : 'Tabel transaksi untuk laporan ini belum tersedia di database. Begitu tabel transaksi terkait diimpor, data akan muncul otomatis.';
+        $noticeMsg = 'Tabel stok_opname dan stock_opname_details dari modul Anggota 3 belum tersedia di database.';
     }
+} elseif ($jenis === 'pembelian') {
+    $columns = ['Informasi'];
+    $noticeMsg = 'Tabel transaksi pembelian dari modul Anggota 4 belum tersedia di database.';
 }
 
 if ($exportMode === 'excel') {

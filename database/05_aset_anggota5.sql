@@ -70,7 +70,7 @@ CREATE TABLE asset_transfers (
     created_by INT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    CONSTRAINT fk_transfers_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_transfers_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_transfers_from_unit FOREIGN KEY (from_unit_id) REFERENCES hospital_units (id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_transfers_to_unit FOREIGN KEY (to_unit_id) REFERENCES hospital_units (id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_transfers_created_by FOREIGN KEY (created_by) REFERENCES users (id) ON UPDATE CASCADE ON DELETE SET NULL
@@ -92,7 +92,7 @@ CREATE TABLE maintenance_records (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    CONSTRAINT fk_maintenance_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_maintenance_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_maintenance_created_by FOREIGN KEY (created_by) REFERENCES users (id) ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -112,7 +112,7 @@ CREATE TABLE calibration_records (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    CONSTRAINT fk_calibration_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_calibration_asset FOREIGN KEY (asset_id) REFERENCES assets (id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_calibration_created_by FOREIGN KEY (created_by) REFERENCES users (id) ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -121,3 +121,41 @@ INSERT INTO asset_categories (code, name, description, requires_calibration) VAL
 ('KAT-ALKES', 'Alat Kesehatan Medis', 'Peralatan medis diagnostik dan terapi pasien yang wajib kalibrasi berkala', 1),
 ('KAT-NONMED', 'Peralatan Non-Medis & Elektronik', 'Komputer, printer, AC, dan perangkat elektronik penunjang', 0),
 ('KAT-FURN', 'Furnitur & Mebel Rumah Sakit', 'Tempat tidur pasien, lemari instrumen, meja, dan kursi', 0);
+
+-- Data aset awal lintas unit rumah sakit (dipakai untuk demo mutasi, pemeliharaan, dan kalibrasi)
+INSERT INTO assets (
+    id, asset_code, name, category_id, brand, model_type, serial_number,
+    purchase_year, acquisition_date, acquisition_price, funding_source,
+    unit_id, person_in_charge, condition_status, usage_status,
+    requires_calibration, notes, created_by
+) VALUES
+(1, 'AST-00001', 'Tensimeter Digital Lengan', 1, 'Omron', 'HEM-7120', 'OMR-IGD-001',
+ 2025, '2025-02-10', 525000.00, 'Dana RS', 1, 'Ns. Sari Wulandari',
+ 'Baik', 'Aktif', 1, 'Alkes untuk triase dan tindakan IGD', 5),
+(2, 'AST-00002', 'Termometer Infrared Non-Kontak', 1, 'Beurer', 'FT-90', 'BEU-IGD-002',
+ 2025, '2025-03-15', 410000.00, 'Dana RS', 1, 'Ns. Sari Wulandari',
+ 'Baik', 'Aktif', 1, 'Alkes pemeriksaan suhu pasien IGD', 5),
+(3, 'AST-00003', 'Monitor Pasien Bedside', 1, 'Mindray', 'iMEC12', 'MDY-RI-003',
+ 2024, '2024-08-20', 18500000.00, 'APBD', 2, 'Ns. Dewi Lestari',
+ 'Baik', 'Aktif', 1, 'Monitor tanda vital ruang Rawat Inap Mawar', 5),
+(4, 'AST-00004', 'USG Portable', 1, 'GE', 'Logiq V2', 'GE-IBS-004',
+ 2023, '2023-11-05', 420000000.00, 'Hibah', 3, 'dr. Hendra Wijaya',
+ 'Baik', 'Aktif', 1, 'USG penunjang tindakan Instalasi Bedah Sentral', 5),
+(5, 'AST-00005', 'Laptop Administrasi Unit', 2, 'ASUS', 'VivoBook', 'ASN-POLI-005',
+ 2024, '2024-06-12', 9000000.00, 'Dana RS', 4, 'Ns. Ratna Kartika',
+ 'Baik', 'Aktif', 0, 'Perangkat administrasi Poliklinik Umum', 5),
+(6, 'AST-00006', 'Tempat Tidur Pasien Manual', 3, 'Meditek', 'MTB-01', 'MTB-RI-006',
+ 2022, '2022-05-18', 4500000.00, 'Dana RS', 2, 'Ns. Dewi Lestari',
+ 'Baik', 'Aktif', 0, 'Tempat tidur pasien ruang Mawar', 5);
+
+-- Catatan kalibrasi awal: satu kedaluwarsa, satu jatuh tempo, dan satu aktif
+INSERT INTO calibration_records (
+    calibration_no, asset_id, last_calibration_date, next_calibration_date,
+    provider_name, certificate_no, calibration_result, status, notes, created_by
+) VALUES
+('KLB-20260001', 1, '2025-12-10', '2026-11-30', 'BPFK Jakarta', 'CERT-OMR-001',
+ 'Laik Pakai', 'Kedaluwarsa', 'Kalibrasi lama; jadwal ulang segera', 5),
+('KLB-20260002', 3, '2026-08-15', DATE_ADD(CURDATE(), INTERVAL 20 DAY), 'BPFK Jakarta', 'CERT-MDY-003',
+ 'Laik dengan Catatan', 'Akan Jatuh Tempo', 'Terdapat catatan minor pada sensor', 5),
+('KLB-20260003', 4, '2026-10-01', DATE_ADD(CURDATE(), INTERVAL 180 DAY), 'PT Kalibrasi Sehat', 'CERT-GE-004',
+ 'Laik Pakai', 'Aktif', 'Kalibrasi berkala tahunan', 5);

@@ -119,7 +119,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $transferNo = generate_number('MTS', 'asset_transfers', 'transfer_no', false);
             $prevPicVal = $prevPic !== '' ? $prevPic : null;
-            $newPicVal  = $form['new_pic'] !== '' ? $form['new_pic'] : null;
+            // Kosongkan hanya pada tampilan form; pada aset/Jadwal baru, PJ lama harus dipertahankan.
+            $newPicVal  = $form['new_pic'] !== '' ? $form['new_pic'] : $prevPicVal;
             $reasonVal  = $form['reason'] !== '' ? $form['reason'] : null;
             $userId     = current_user()['id'] ?? null;
 

@@ -55,6 +55,33 @@ $computeCalibrationStatus = static function (string $nextDate, string $chosenSta
     return 'Aktif';
 };
 
+// Status jatuh tempo dihitung dari catatan kalibrasi terbaru setiap aset aktif,
+// bukan dari record lama atau nilai status yang tersimpan sebelumnya.
+$latestCalibrationStmt = $pdo->query(
+    "SELECT k.id, k.asset_id, k.next_calibration_date
+     FROM calibration_records k
+     JOIN assets a ON a.id = k.asset_id
+     WHERE a.usage_status = 'Aktif'
+       AND k.id = (
+           SELECT k2.id
+           FROM calibration_records k2
+           WHERE k2.asset_id = k.asset_id
+           ORDER BY k2.last_calibration_date DESC, k2.id DESC
+           LIMIT 1
+       )
+     ORDER BY k.asset_id ASC"
+);
+$latestCalibrations = $latestCalibrationStmt->fetchAll();
+foreach ($latestCalibrations as $latestCalibration) {
+    $finalStatus = $computeCalibrationStatus(
+        (string) $latestCalibration['next_calibration_date'],
+        'Aktif',
+        $statusOptions
+    );
+    $pdo->prepare('UPDATE calibration_records SET status = ? WHERE id = ?')
+        ->execute([$finalStatus, (int) $latestCalibration['id']]);
+}
+
 $editId  = (int) ($_GET['edit'] ?? 0);
 $editing = null;
 if ($editId > 0) {
@@ -227,7 +254,15 @@ $notifStmt = $pdo->prepare(
      FROM calibration_records k
      JOIN assets a ON a.id = k.asset_id
      LEFT JOIN hospital_units u ON u.id = a.unit_id
-     WHERE k.next_calibration_date <= ? OR k.status IN ('Kedaluwarsa', 'Akan Jatuh Tempo')
+     WHERE a.usage_status = 'Aktif'
+       AND k.id = (
+           SELECT k2.id
+           FROM calibration_records k2
+           WHERE k2.asset_id = k.asset_id
+           ORDER BY k2.last_calibration_date DESC, k2.id DESC
+           LIMIT 1
+       )
+       AND (k.next_calibration_date <= ? OR k.status IN ('Kedaluwarsa', 'Akan Jatuh Tempo'))
      ORDER BY k.next_calibration_date ASC
      LIMIT 8"
 );
