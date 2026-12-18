@@ -185,7 +185,8 @@ INSERT INTO categories (id, category_code, name, description, created_by) VALUES
 (2, 'KAT-00002', 'Alat Kesehatan',          'Peralatan pemeriksaan dan tindakan medis non-habis pakai.', 2),
 (3, 'KAT-00003', 'Obat & Cairan Infus',     'Cairan infus, antiseptik, dan sediaan farmasi dasar.', 2),
 (4, 'KAT-00004', 'Alat Tulis Kantor',       'Kebutuhan administrasi, kertas, dan alat tulis unit layanan.', 2),
-(5, 'KAT-00005', 'Perlengkapan Umum & Kebersihan', 'Kebutuhan kebersihan, linen dasar, dan operasional rumah sakit.', 2);
+(5, 'KAT-00005', 'Perlengkapan Umum & Kebersihan', 'Kebutuhan kebersihan, linen dasar, dan operasional rumah sakit.', 2),
+(6, 'KAT-00006', 'Alat Elektronik Medis',   'Peralatan elektromedik diagnostik, monitoring, dan terapi pasien seperti EKG/ECG, monitor pasien, defibrillator, dan pompa infus.', 2);
 
 INSERT INTO units_of_measure (id, name, description, created_by) VALUES
 (1, 'Unit',  'Satuan tunggal untuk alat atau perangkat', 2),
@@ -229,7 +230,15 @@ INSERT INTO items (id, item_code, name, category_id, item_type, unit_id, brand, 
 (9,  'BRG-00009', 'Termometer Infrared Non-Kontak',  2, 'alkes', 1, 'Beurer',     'FT-90, akurasi +/- 0.2 C, layar LCD backlight',      410000.00,   5,  30, 0, NULL,         1, 2),
 (10, 'BRG-00010', 'Stetoskop Dual Head Dewasa',      2, 'alkes', 1, 'Littmann',   'Classic III, tubing bebas lateks, warna navy',      1450000.00,   4,  20, 0, NULL,         1, 2),
 (11, 'BRG-00011', 'Kertas HVS A4 80 gsm',            4, 'atk',   7, 'Sinar Dunia','Ukuran A4, isi 500 lembar/rim',                       58000.00,  20, 100, 0, NULL,         1, 2),
-(12, 'BRG-00012', 'Hand Sanitizer Gel 500 ml',       5, 'umum',  5, 'Aseptic',    'Alkohol 70% dengan pelembap, botol pump',             38000.00,  25, 120, 1, '2027-10-31', 1, 2);
+(12, 'BRG-00012', 'Hand Sanitizer Gel 500 ml',       5, 'umum',  5, 'Aseptic',    'Alkohol 70% dengan pelembap, botol pump',             38000.00,  25, 120, 1, '2027-10-31', 1, 2),
+(13, 'BRG-00013', 'Mesin EKG / ECG 12 Channel',      6, 'alkes', 1, 'Mindray',    'BeneHeart R12, layar warna 8 inci, printer thermal built-in, baterai rechargeable', 28500000.00, 2, 10, 0, NULL, 1, 2),
+(14, 'BRG-00014', 'Patient Monitor Bedside Multiparameter', 6, 'alkes', 1, 'Philips', 'Efficia CM100, monitor ECG, SpO2, NIBP, respirasi, suhu, layar 10 inci',        22000000.00, 3, 15, 0, NULL, 1, 2),
+(15, 'BRG-00015', 'Defibrillator Biphasic AED',      6, 'alkes', 1, 'Zoll',       'AED Plus, energi biphasic 120-200 J, panduan CPR real-time, pad dewasa/anak',       34500000.00, 2,  8, 0, NULL, 1, 2),
+(16, 'BRG-00016', 'Pulse Oximeter Fingertip Digital',6, 'alkes', 1, 'Beurer',     'PO 45, pengukuran SpO2, detak jantung, dan indeks perfusi, layar OLED',               485000.00, 10, 50, 0, NULL, 1, 2),
+(17, 'BRG-00017', 'Infusion Pump Elektrik',          6, 'alkes', 1, 'Terumo',     'TE-LM700, laju infus 0.1-1200 ml/jam, alarm oklusi dan gelembung udara',            14750000.00, 4, 20, 0, NULL, 1, 2),
+(18, 'BRG-00018', 'Syringe Pump Digital',            6, 'alkes', 1, 'B. Braun',   'Perfusor Compact Plus, kompatibel spuit 2-60 ml, baterai tahan 10 jam',             16200000.00, 3, 15, 0, NULL, 1, 2),
+(19, 'BRG-00019', 'Nebulizer Kompresor Listrik',     6, 'alkes', 1, 'Omron',      'NE-C28, laju nebulisasi 0.4 ml/menit, masker dewasa dan anak',                        920000.00, 5, 25, 0, NULL, 1, 2),
+(20, 'BRG-00020', 'Suction Pump Portable Medis',     6, 'alkes', 1, 'Yuwell',     '7E-A, kapasitas hisap >= 18 L/menit, tabung 1000 ml, low noise',                     2350000.00, 3, 12, 0, NULL, 1, 2);
 
 -- Data stok awal per gudang (bervariasi: aman, menipis, habis, dan berlebih untuk uji indikator)
 INSERT INTO stock (item_id, warehouse_id, quantity, storage_location) VALUES
@@ -244,4 +253,12 @@ INSERT INTO stock (item_id, warehouse_id, quantity, storage_location) VALUES
 (9,  1,   0, 'Lemari Alkes B-02'), -- habis (0)
 (10, 1,   8, 'Lemari Alkes B-03'),
 (11, 3, 115, 'Rak ATK C-01'),      -- berlebih (> max_stock 100)
-(12, 3,  48, 'Rak Umum C-04');
+(12, 3,  48, 'Rak Umum C-04'),
+(13, 1,   4, 'Lemari Elektromedik E-01'),
+(14, 1,   6, 'Lemari Elektromedik E-02'),
+(15, 1,   2, 'Lemari Elektromedik E-03'), -- menipis (= min_stock 2)
+(16, 1,  24, 'Lemari Elektromedik E-04'),
+(17, 1,   7, 'Lemari Elektromedik E-05'),
+(18, 1,   2, 'Lemari Elektromedik E-06'), -- menipis (< min_stock 3)
+(19, 1,  11, 'Lemari Elektromedik E-07'),
+(20, 1,   5, 'Lemari Elektromedik E-08');
