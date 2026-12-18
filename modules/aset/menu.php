@@ -9,6 +9,7 @@ return [
         'roles'    => [ROLE_PETUGAS_IPSRS, ROLE_MANAJEMEN],
         'children' => [
             ['label' => 'Data Aset',    'url' => 'modules/aset/index.php'],
+            ['label' => 'Kategori Aset','url' => 'modules/aset/kategori.php'],
             ['label' => 'Mutasi Aset',  'url' => 'modules/aset/mutasi.php'],
             ['label' => 'Pemeliharaan', 'url' => 'modules/aset/pemeliharaan.php'],
             ['label' => 'Kalibrasi',    'url' => 'modules/aset/kalibrasi.php'],
